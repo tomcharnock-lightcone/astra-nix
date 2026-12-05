@@ -1,8 +1,9 @@
 ## analyses
 
-Sub-analyses, by id: modules with these same options, usually
-imported from a file\. Their decisions are set by this analysis’s
-universes, by address, unless bound with ` from `\.
+Sub-analyses’ decisions, by the sub-analysis’s name: modules with
+` decisions ` and ` analyses `, usually imported from the
+sub-analysis’s directory\. A universe selects them nested under the
+same name\.
 
 
 
@@ -19,24 +20,16 @@ attribute set of (submodule)
 
 
 
-*Example:*
-
-```nix
-{ classification = { imports = [ ./classification ]; data.split.from = "split"; }; }
-```
+## checks
 
 
 
-## data
-
-
-
-The files the analysis starts from, by id\.
+For the flake’s ` checks `: ` astra `, which keeps every rule, and every result, so that ` nix flake check ` builds them all\.
 
 
 
 *Type:*
-attribute set of (submodule)
+lazy attribute set of package *(read only)*
 
 
 
@@ -44,89 +37,6 @@ attribute set of (submodule)
 
 ```nix
 { }
-```
-
-
-
-## data\.\<name>\.description
-
-
-
-What the file holds\.
-
-
-
-*Type:*
-null or string
-
-
-
-*Default:*
-
-```nix
-null
-```
-
-
-
-## data\.\<name>\.from
-
-
-
-Binds a sub-analysis’s data to something of the analysis that
-declares the sub-analysis: an address read there\.
-
-
-
-*Type:*
-null or string
-
-
-
-*Default:*
-
-```nix
-null
-```
-
-
-
-*Example:*
-
-```nix
-"feature_extraction.features"
-```
-
-
-
-## data\.\<name>\.source
-
-
-
-The file: a path in the flake, or a function from ` pkgs ` to a
-fixed-output derivation that fetches it (its hash fixes the
-bytes)\. Leave it out in a sub-analysis, and the analysis that
-uses the sub-analysis binds it with ` from `\.
-
-
-
-*Type:*
-null or absolute path or function that evaluates to a(n) package
-
-
-
-*Default:*
-
-```nix
-null
-```
-
-
-
-*Example:*
-
-```nix
-pkgs: pkgs.fetchurl { url = "https://…/iris.csv"; hash = "sha256-…"; }
 ```
 
 
@@ -135,7 +45,7 @@ pkgs: pkgs.fetchurl { url = "https://…/iris.csv"; hash = "sha256-…"; }
 
 
 
-The scientific choices, by id\.
+The analysis’s decisions, by name\.
 
 
 
@@ -156,7 +66,7 @@ attribute set of (submodule)
 
 
 
-The scientific choice\.
+What is being decided\.
 
 
 
@@ -173,13 +83,11 @@ null
 
 
 
-## decisions\.\<name>\.from
+## decisions\.\<name>\.label
 
 
 
-Binds a sub-analysis’s decision to a decision of the analysis
-that declares the sub-analysis: it then selects what that one
-selects, and universes don’t set it\.
+A short name\.
 
 
 
@@ -192,14 +100,6 @@ null or string
 
 ```nix
 null
-```
-
-
-
-*Example:*
-
-```nix
-"random_seed"
 ```
 
 
@@ -208,7 +108,7 @@ null
 
 
 
-The options, by id\. A universe selects one by its id\.
+The options, by name\. A universe selects one by its name, and the project’s Nix files are given that name\.
 
 
 
@@ -221,7 +121,7 @@ attribute set of (submodule)
 
 
 
-What the option means\.
+What selecting it means\.
 
 
 
@@ -242,7 +142,7 @@ null
 
 
 
-Why the option is never selected, if it isn’t\.
+Why it is ruled out, if it is\. No universe may select it\.
 
 
 
@@ -263,7 +163,7 @@ null
 
 
 
-Ids of ` priorInsights ` that support the option\.
+Prior insights, by name, that bear on it\.
 
 
 
@@ -280,11 +180,32 @@ list of string
 
 
 
+## decisions\.\<name>\.options\.\<name>\.label
+
+
+
+A short name\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
 ## decisions\.\<name>\.rationale
 
 
 
-Why it’s a decision, not a fixed choice\.
+Why these options, and how one is chosen\.
 
 
 
@@ -305,7 +226,7 @@ null
 
 
 
-What the analysis does\.
+What the project asks, and what it finds\. Its one-line label is the flake’s ` description `\.
 
 
 
@@ -322,41 +243,11 @@ null
 
 
 
-## environment
-
-
-
-Packages on every recipe’s PATH, from the flake’s pinned
-nixpkgs\. A sub-analysis without one uses its parent’s\.
-
-
-
-*Type:*
-null or (function that evaluates to a(n) list of package)
-
-
-
-*Default:*
-
-```nix
-null
-```
-
-
-
-*Example:*
-
-```nix
-pkgs: [ (pkgs.python3.withPackages (ps: [ ps.numpy ])) ]
-```
-
-
-
 ## findings
 
 
 
-What the analysis concludes, by id\. Read only at the top\.
+What the project finds, by name, each with its evidence\.
 
 
 
@@ -377,7 +268,7 @@ attribute set of (submodule)
 
 
 
-What is claimed\.
+The claim, in a sentence or two\.
 
 
 
@@ -390,7 +281,7 @@ string
 
 
 
-What supports it: each item has one of ` artifact ` and ` doi `\.
+What supports it\. Each piece has one of ` result `, ` doi ` and ` content `\.
 
 
 
@@ -399,11 +290,32 @@ non-empty (list of (submodule))
 
 
 
-## findings\.\<name>\.evidence\.\*\.artifact
+## findings\.\<name>\.evidence\.\*\.content
 
 
 
-An output’s address, pinned or not\.
+A file by its sha256, for one that is neither a result nor published\.
+
+
+
+*Type:*
+null or string matching the pattern sha256:\[0-9a-f]{64}
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+## findings\.\<name>\.evidence\.\*\.description
+
+
+
+What it shows\.
 
 
 
@@ -424,7 +336,7 @@ null
 
 
 
-A DOI\.
+A publication\.
 
 
 
@@ -445,7 +357,7 @@ null
 
 
 
-Where in the DOI’s work\.
+Where in it: a page, a table, a key\.
 
 
 
@@ -462,87 +374,45 @@ null
 
 
 
-*Example:*
-
-```nix
-"page=6"
-```
+## findings\.\<name>\.evidence\.\*\.quote
 
 
 
-## outputs
-
-
-
-What the analysis makes, by id: one result per universe, or one result if nothing it’s made from depends on a universe\.
+The words that support the claim\.
 
 
 
 *Type:*
-attribute set of (submodule)
+null or (submodule)
 
 
 
 *Default:*
 
 ```nix
-{ }
+null
 ```
 
 
 
-## outputs\.\<name>\.command
+## findings\.\<name>\.evidence\.\*\.quote\.exact
 
 
 
-The recipe: a function from ` { inputs, decisions, pkgs } ` to
-a shell script that writes the result to ` $out `\. It runs in
-Nix’s build sandbox, which holds only what the script names\.
-Code comes in as Nix paths (` ${./src/split.py} `), so it is
-part of what the result is made from\.
+The words quoted\.
 
 
 
 *Type:*
-function that evaluates to a(n) string
+string
 
 
 
-*Example:*
-
-```nix
-{ inputs, decisions, ... }: "python ${./src/split.py} ${inputs.measurements} ${decisions.test_split} > $out"
-```
+## findings\.\<name>\.evidence\.\*\.quote\.prefix
 
 
 
-## outputs\.\<name>\.decisions
-
-
-
-The decisions the recipe is made with\. The command gets only
-these, as the ids of the options selected\.
-
-
-
-*Type:*
-list of string
-
-
-
-*Default:*
-
-```nix
-[ ]
-```
-
-
-
-## outputs\.\<name>\.description
-
-
-
-What the result shows\.
+What comes just before\.
 
 
 
@@ -559,16 +429,16 @@ null
 
 
 
-## outputs\.\<name>\.environment
+## findings\.\<name>\.evidence\.\*\.quote\.suffix
 
 
 
-Packages on the recipe’s PATH, if not its analysis’s\.
+What comes just after\.
 
 
 
 *Type:*
-null or (function that evaluates to a(n) list of package)
+null or string
 
 
 
@@ -580,46 +450,23 @@ null
 
 
 
-## outputs\.\<name>\.format
+## findings\.\<name>\.evidence\.\*\.result
 
 
 
-The result’s file extension\.
-
-
-
-*Type:*
-string matching the pattern \[a-z0-9]\[a-z0-9_\.±]\*
-
-
-
-*Example:*
-
-```nix
-"json"
-```
-
-
-
-## outputs\.\<name>\.inputs
-
-
-
-What the recipe reads, by name: data, other outputs, or
-elements of flakes under ` uses `\. The command gets each as the
-store path of its file\.
+A result, as a Nix value: this project’s, or another’s through its flake\.
 
 
 
 *Type:*
-attribute set of string
+null or package
 
 
 
 *Default:*
 
 ```nix
-{ }
+null
 ```
 
 
@@ -627,24 +474,29 @@ attribute set of string
 *Example:*
 
 ```nix
-{
-  accuracy = "classification.accuracy";
-  baseline = "classification.accuracy#baseline";
-}
+config.results.baseline.comparison
 ```
 
 
 
-## outputs\.\<name>\.type
+## findings\.\<name>\.label
 
 
 
-What kind of result it is\.
+A short name\.
 
 
 
 *Type:*
-one of “metric”, “figure”, “table”, “data”, “report”
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
 
 
 
@@ -652,7 +504,7 @@ one of “metric”, “figure”, “table”, “data”, “report”
 
 
 
-What the analysis builds on, by id\.
+What was known before, by name: the grounds for the decisions’ options\.
 
 
 
@@ -673,7 +525,7 @@ attribute set of (submodule)
 
 
 
-What is claimed\.
+The claim, in a sentence or two\.
 
 
 
@@ -686,7 +538,7 @@ string
 
 
 
-What supports it: each item has one of ` artifact ` and ` doi `\.
+What supports it\. Each piece has one of ` result `, ` doi ` and ` content `\.
 
 
 
@@ -695,11 +547,32 @@ non-empty (list of (submodule))
 
 
 
-## priorInsights\.\<name>\.evidence\.\*\.artifact
+## priorInsights\.\<name>\.evidence\.\*\.content
 
 
 
-An output’s address, pinned or not\.
+A file by its sha256, for one that is neither a result nor published\.
+
+
+
+*Type:*
+null or string matching the pattern sha256:\[0-9a-f]{64}
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+## priorInsights\.\<name>\.evidence\.\*\.description
+
+
+
+What it shows\.
 
 
 
@@ -720,7 +593,7 @@ null
 
 
 
-A DOI\.
+A publication\.
 
 
 
@@ -741,7 +614,7 @@ null
 
 
 
-Where in the DOI’s work\.
+Where in it: a page, a table, a key\.
 
 
 
@@ -758,10 +631,174 @@ null
 
 
 
+## priorInsights\.\<name>\.evidence\.\*\.quote
+
+
+
+The words that support the claim\.
+
+
+
+*Type:*
+null or (submodule)
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+## priorInsights\.\<name>\.evidence\.\*\.quote\.exact
+
+
+
+The words quoted\.
+
+
+
+*Type:*
+string
+
+
+
+## priorInsights\.\<name>\.evidence\.\*\.quote\.prefix
+
+
+
+What comes just before\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+## priorInsights\.\<name>\.evidence\.\*\.quote\.suffix
+
+
+
+What comes just after\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+## priorInsights\.\<name>\.evidence\.\*\.result
+
+
+
+A result, as a Nix value: this project’s, or another’s through its flake\.
+
+
+
+*Type:*
+null or package
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
 *Example:*
 
 ```nix
-"page=6"
+config.results.baseline.comparison
+```
+
+
+
+## priorInsights\.\<name>\.label
+
+
+
+A short name\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+## results
+
+
+
+Set by the project: for each universe, its results, made by the
+project’s Nix files from ` selected.<universe> `\. A result is any
+derivation, with ` meta.description ` (and ` meta.longDescription `) and
+` meta.astra.type ` (metric, figure, table, data or report)\. A
+sub-analysis’s results sit in an attribute set under its name\.
+
+
+
+*Type:*
+lazy attribute set of raw value
+
+
+
+*Default:*
+
+```nix
+{ }
+```
+
+
+
+## selected
+
+
+
+Each universe’s selections, with those of the universe it derives from: what the project’s Nix files are given\. Evaluating it checks the decisions and universes\.
+
+
+
+*Type:*
+lazy attribute set of raw value *(read only)*
+
+
+
+*Default:*
+
+```nix
+{ }
 ```
 
 
@@ -770,9 +807,7 @@ null
 
 
 
-Each universe selects an option for every decision of the
-analysis and its sub-analyses\. Read only at the top: a
-sub-analysis’s universes mean nothing\.
+The universes, by name: one selection for every decision\. A project without decisions has one, ` default `\.
 
 
 
@@ -784,7 +819,9 @@ attribute set of (submodule)
 *Default:*
 
 ```nix
-{ }
+{
+  default = { };
+}
 ```
 
 
@@ -793,12 +830,12 @@ attribute set of (submodule)
 
 
 
-The option selected for each decision, by the decision’s address\.
+Its selections: an option’s name for each decision, nested as the sub-analyses are\.
 
 
 
 *Type:*
-attribute set of string
+attribute set of anything
 
 
 
@@ -813,10 +850,7 @@ attribute set of string
 *Example:*
 
 ```nix
-{
-  "classification.classifier" = "svm";
-  test_split = "twenty_pct";
-}
+{ test_split = "twenty_pct"; classification.classifier = "svm"; }
 ```
 
 
@@ -825,7 +859,7 @@ attribute set of string
 
 
 
-A universe whose selections this one starts from\.
+A universe whose selections this one starts from, changing some\.
 
 
 
@@ -846,7 +880,7 @@ null
 
 
 
-What this specification is\.
+What sets this universe apart\.
 
 
 
@@ -859,37 +893,6 @@ null or string
 
 ```nix
 null
-```
-
-
-
-## uses
-
-
-
-Other analyses’ flakes, by id, read as they are locked: their
-data, outputs with one result, and results pinned to their own
-universes\. Nothing of theirs is set from here\.
-
-
-
-*Type:*
-attribute set of raw value
-
-
-
-*Default:*
-
-```nix
-{ }
-```
-
-
-
-*Example:*
-
-```nix
-{ iris = inputs.iris; }
 ```
 
 

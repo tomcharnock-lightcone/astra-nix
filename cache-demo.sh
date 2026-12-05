@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The cache demo. iris and knn publish their results to a binary cache: a
-# folder here, laid out as an HTTP or S3 cache is. Then people with an empty
-# Nix store use them. Everything it makes goes in .demo/; to remove it:
+# The cache demo, with plain Nix commands. iris and knn copy their results to a
+# binary cache: a folder here, laid out as an HTTP or S3 cache is. Then
+# someone with an empty Nix store uses it. Everything it makes goes in .demo/;
+# to remove it:
 #
 #   chmod -R u+w .demo && rm -rf .demo
 set -euo pipefail
@@ -31,40 +32,30 @@ empty() {
     --option narinfo-cache-negative-ttl 0 "$@"
 }
 
-step "1. iris publishes every result, by key and by content"
-(cd iris && nix run .#publish -- "$cache" 2>"$demo/publish-iris.log")
+# Every result of a project: its checks hold them all.
+results() { nix eval --raw "./$1#checks.$system" --apply 'cs: toString (map (c: c.outPath) (builtins.attrValues cs))'; }
+
+step "1. iris builds its results and copies them to the cache"
+(cd iris && nix flake check 2>/dev/null)
+# shellcheck disable=SC2046
+nix copy --to "$cache" $(results iris)
+echo "copied $(results iris | wc -w) paths"
 
 step "2. A colleague with an empty store builds knn on iris. What would run?"
-(cd knn && empty build --dry-run . 2>&1) | awk '
+(cd knn && empty build --dry-run ".#legacyPackages.$system.mlp_knn.against_baseline" ".#legacyPackages.$system.mlp_svm.against_baseline" 2>&1) | awk '
   /will be built/ { built = 1; fetched = 0; next }
   /will be fetched/ { built = 0; fetched = 1; print "fetched: " $0; next }
   built && /\.drv$/ { sub(/.*\/[a-z0-9]{32}-/, ""); print "  runs:   " $0 }
   fetched && /\.(json|csv|npy|png|md)$/ { sub(/.*\/[a-z0-9]{32}-/, ""); print "  from the cache: " $0 }
 '
 
-step "3. knn publishes too. A reader with that empty store gets every knn result, and runs nothing (--max-jobs 0)"
-(cd knn && nix run .#publish -- "$cache" 2>"$demo/publish-knn.log")
-view=$(cd knn && empty build --max-jobs 0 --no-link --print-out-paths . 2>"$demo/reader.log")
-echo "fetched $(grep -c "^copying path" "$demo/reader.log") paths, built nothing:"
-(cd "$demo/empty-store$view" && find . -type l | sort)
+step "3. knn copies its results too. A reader with that empty store gets them all, and runs nothing (--max-jobs 0)"
+(cd knn && nix flake check 2>/dev/null)
+# shellcheck disable=SC2046
+nix copy --to "$cache" $(results knn)
+(cd knn && empty build --max-jobs 0 --no-link ".#checks.$system.mlp_knn-against_baseline" ".#checks.$system.mlp_svm-against_baseline" 2>"$demo/reader.log")
+echo "fetched $(grep -c "^copying path" "$demo/reader.log") paths, built nothing."
+path=$(cd knn && nix eval --raw ".#legacyPackages.$system.mlp_knn.against_baseline.outPath")
 echo
-echo "results/mlp_knn/against_baseline.json:"
-cat "$demo/empty-store$(readlink "$demo/empty-store$view/results/mlp_knn/against_baseline.json")"
-
-step "4. Anyone with iris's astra.lock.json gets a result from its sha256: no flake, no evaluation, no key"
-hex=$(nix eval --raw --impure --expr \
-  "builtins.substring 7 64 (builtins.fromJSON (builtins.readFile ./iris/astra.lock.json)).$system.comparison.sha256")
-path=$(nix-store --print-fixed-path sha256 "$hex" comparison.json)
-echo "comparison's sha256 gives $path"
-stranger=(--store "local?root=$demo/stranger-store" --option substituters "file://$demo/cache"
-  --option trusted-public-keys "" --max-jobs 0 --no-link)
-nix build "${stranger[@]}" "$path"
-cat "$demo/stranger-store$path"
-key=$(cd iris && nix eval --raw ".#legacyPackages.$system.results.baseline.comparison.outPath")
-echo
-echo "The same result by key, $key, from the same cache:"
-if nix build "${stranger[@]}" "$key" 2>"$demo/by-key.log"; then
-  echo "  fetched (unexpected)"
-else
-  echo "  refused: it's signed by a key this reader doesn't trust"
-fi
+echo "mlp_knn.against_baseline:"
+cat "$demo/empty-store$path"

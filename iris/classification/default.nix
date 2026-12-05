@@ -1,49 +1,32 @@
-# A sub-analysis: classify the test set from features and a split, both
-# bound by the analysis that declares it.
+# Train a classifier on the training set and score it on the test set, from
+# features (one row per sample, as a .npy array) and a split (training and
+# test indices, and every sample's species, as JSON).
 {
-  description = "Train a classifier on the training set and score it on the test set.";
-
-  environment = pkgs: [
-    (pkgs.python3.withPackages (ps: [
-      ps.numpy
-      ps.scikit-learn
-    ]))
-  ];
-
-  data = {
-    features.description = "One row of features per sample, as a .npy array.";
-    split.description = "Training and test indices, and every sample's species, as JSON.";
-  };
-
-  decisions.classifier = {
-    description = "The classifier.";
-    options = {
-      logistic.description = "Logistic regression";
-      svm.description = "Support vector machine";
-      knn.description = "k-nearest neighbours, k = 5";
+  pkgs,
+  universe,
+  features,
+  split,
+}:
+let
+  python = pkgs.python3.withPackages (ps: [
+    ps.numpy
+    ps.scikit-learn
+  ]);
+in
+rec {
+  predictions = pkgs.runCommand "predictions.csv" {
+    nativeBuildInputs = [ python ];
+    meta = {
+      description = "The test set's predicted and true species";
+      astra.type = "table";
     };
-  };
+  } "python ${./src/classify.py} --features ${features} --split ${split} --classifier ${universe.classifier} --out $out";
 
-  outputs = {
-    predictions = {
-      type = "table";
-      format = "csv";
-      inputs = {
-        features = "features";
-        split = "split";
-      };
-      decisions = [ "classifier" ];
-      command =
-        { inputs, decisions, ... }:
-        "python ${./src/classify.py} --features ${inputs.features} --split ${inputs.split} --classifier ${decisions.classifier} --out $out";
+  accuracy = pkgs.runCommand "accuracy.json" {
+    nativeBuildInputs = [ python ];
+    meta = {
+      description = "The share of the test set classified correctly";
+      astra.type = "metric";
     };
-
-    accuracy = {
-      type = "metric";
-      format = "json";
-      inputs.predictions = "predictions";
-      command =
-        { inputs, ... }: "python ${./src/evaluate.py} --predictions ${inputs.predictions} --out $out";
-    };
-  };
+  } "python ${./src/evaluate.py} --predictions ${predictions} --out $out";
 }
