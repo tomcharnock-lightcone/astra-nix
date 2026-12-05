@@ -1,0 +1,21 @@
+[project]
+name = "gaia-black-hole"
+version = "0.0.1"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+dependencies = [
+    "astropy>=8.0.3",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "scipy>=1.18.1",
+]
+
+[tool.uv]
+required-version = ">=0.7"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

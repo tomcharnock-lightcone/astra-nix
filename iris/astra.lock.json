@@ -1,0 +1,56 @@
+{
+  "x86_64-linux": {
+    "classification.accuracy#baseline": {
+      "sha256": "sha256:414a9dfe5d202000d2fefd723dc8e1a370657ee6a67af73604f013dcd5ca87bb",
+      "size": 55
+    },
+    "classification.accuracy#mlp_svm": {
+      "sha256": "sha256:414a9dfe5d202000d2fefd723dc8e1a370657ee6a67af73604f013dcd5ca87bb",
+      "size": 55
+    },
+    "classification.predictions#baseline": {
+      "sha256": "sha256:0bafe122937b9f88f71d475e666d77c55ce7104427cbdb07e0b1552b66fe4cce",
+      "size": 274
+    },
+    "classification.predictions#mlp_svm": {
+      "sha256": "sha256:0bafe122937b9f88f71d475e666d77c55ce7104427cbdb07e0b1552b66fe4cce",
+      "size": 274
+    },
+    "comparison": {
+      "sha256": "sha256:017d2b914adba9140f4f5e8840ccb2a55961d4ea5f92e0c7e9922befd4e9f99d",
+      "size": 47
+    },
+    "feature_extraction.feature_plot#baseline": {
+      "sha256": "sha256:775efd1fd775a063c20acb29eb1f09ce3dad4b38069fb1ef58980cc98e202b1b",
+      "size": 15704
+    },
+    "feature_extraction.feature_plot#mlp_svm": {
+      "sha256": "sha256:009cc191ab18393aa887fbe36fa1bebc6263baca8283939082143c4f80d33608",
+      "size": 18581
+    },
+    "feature_extraction.features#baseline": {
+      "sha256": "sha256:592d21c7cf88aa1b9c99821a6d3ce17f60d599ecbf65161687ac019cf412273a",
+      "size": 2528
+    },
+    "feature_extraction.features#mlp_svm": {
+      "sha256": "sha256:9bdaf0648af6571bd5c1ad49abfeeff5fdf32aab7adb0319af0babd35260b233",
+      "size": 2528
+    },
+    "split#baseline": {
+      "sha256": "sha256:74a55f7870fd6b59c3801897060fb05bdfb09e1488a371e18c0ec86100bd2776",
+      "size": 1125
+    },
+    "split#mlp_svm": {
+      "sha256": "sha256:74a55f7870fd6b59c3801897060fb05bdfb09e1488a371e18c0ec86100bd2776",
+      "size": 1125
+    },
+    "summary#baseline": {
+      "sha256": "sha256:1349982971fde3d1e50514cd32567ab6927ece3942845171bb282e88b6aa25c5",
+      "size": 60
+    },
+    "summary#mlp_svm": {
+      "sha256": "sha256:1349982971fde3d1e50514cd32567ab6927ece3942845171bb282e88b6aa25c5",
+      "size": 60
+    }
+  }
+}
