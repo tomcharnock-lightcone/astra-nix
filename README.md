@@ -321,6 +321,46 @@ Gotchas found on the way:
 
 ## Running it
 
+### On Linux without Nix
+
+Install Nix, which needs `sudo` once and keeps everything in `/nix`, and turn
+on flakes:
+
+```bash
+curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
+mkdir -p ~/.config/nix
+echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+```
+
+`--daemon` is what nixos.org recommends on a machine running systemd.
+Without systemd, in a container for instance, `--no-daemon` installs Nix for
+one user. Then, in a new shell:
+
+```bash
+git clone https://github.com/tomcharnock-lightcone/astra-nix
+cd astra-nix/gaia
+nix build          # every result, in result/results/ as in Gaia's lc project
+nix flake check    # the rules, the bytes against astra.lock.json, and Gaia's 51 tests
+```
+
+The first build downloads Python and Gaia's packages, already built, from
+cache.nixos.org and PyPI (about 2.5 GB in `/nix`). It fetches the data from
+Gaia's archive, which can be slow: one fetch has taken more than 15 minutes.
+Then it runs the recipes. If a fetch fails (Gaia's servers do reset
+connections), run `nix build` again: Nix keeps what it has already made.
+`nix flake check` fails if any result's bytes differ from those in
+`astra.lock.json`, so if it passes, you have the same results.
+
+To build the results without cloning,
+`nix build 'github:tomcharnock-lightcone/astra-nix?dir=gaia'` builds the same
+derivations.
+
+Without root, as on a cluster, an admin can install Nix once for all users.
+[nix-portable](https://github.com/DavHau/nix-portable) runs Nix as a single
+file without root, but wasn't tried here.
+
+### In the repository
+
 This folder is one git repository, and the three flakes reach each other by
 relative paths (`path:../astra`, `path:../iris`). Nix reads a flake in a git
 repository as its tracked files, so `git add` a new file before building.
