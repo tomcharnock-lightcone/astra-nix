@@ -344,12 +344,33 @@ nix flake check    # the rules, the bytes against astra.lock.json, and Gaia's 51
 ```
 
 The first build downloads Python and Gaia's packages, already built, from
-cache.nixos.org and PyPI (about 2.5 GB in `/nix`). It fetches the data from
-Gaia's archive, which can be slow: one fetch has taken more than 15 minutes.
-Then it runs the recipes. If a fetch fails (Gaia's servers do reset
-connections), run `nix build` again: Nix keeps what it has already made.
-`nix flake check` fails if any result's bytes differ from those in
+cache.nixos.org and PyPI. It fetches the data from Gaia's archive, then runs
+the recipes. In a clean Debian container on 2026-12-05, installing Nix took
+30 seconds, `nix build` 3 minutes and `nix flake check` 1.5 minutes, with
+lc's copies standing in for DataLink (below). With iris and knn, `/nix` held
+3 GB. If a fetch fails, run `nix build` again: Nix keeps what it has already
+made. `nix flake check` fails if any result's bytes differ from those in
 `astra.lock.json`, so if it passes, you have the same results.
+
+Gaia's data server (DataLink), which gives the star's positions, velocities
+and CCD windows, sometimes resets every connection, as it did on 2026-12-04
+and 2026-12-05. A fetch then retries for about 20 minutes and fails, and
+what needs it waits until DataLink is back. lc's copies can stand in. They
+are in `gaia-black-hole`'s repository, two of them in git-annex, whose
+content is in the repository's Git LFS store:
+
+```bash
+git clone https://github.com/tomcharnock-lightcone/gaia-black-hole
+cd gaia-black-hole && git checkout dab416e
+nix shell nixpkgs#git-annex -c git annex get --from origin results/star_positions.csv results/star_windows.vot
+nix-store --add-fixed sha256 results/star_positions.csv results/star_velocities.csv results/star_windows.vot
+```
+
+A file is added under its own sha256, so it stands in for the fetch only if
+it has exactly the bytes the flake asks for. Anything else, such as the
+annex's pointer file that GitHub shows in place of the content, lands at
+another path and Nix ignores it. A binary cache holding the results would
+do the same for every fetch, with no second repository.
 
 To build the results without cloning,
 `nix build 'github:tomcharnock-lightcone/astra-nix?dir=gaia'` builds the same
